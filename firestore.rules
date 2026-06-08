@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /results/{resultId} {
+      allow read: if true;
+      allow create: if isValidResult();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidResult() {
+      return request.resource.data.keys().hasOnly([
+          'name',
+          'difficulty',
+          'correctAnswers',
+          'score',
+          'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.difficulty is int
+        && request.resource.data.difficulty >= 2
+        && request.resource.data.difficulty <= 20
+        && request.resource.data.correctAnswers is int
+        && request.resource.data.correctAnswers >= 0
+        && request.resource.data.score is int
+        && request.resource.data.score ==
+          request.resource.data.difficulty * request.resource.data.correctAnswers
+        && request.resource.data.createdAt is timestamp;
+    }
+  }
+}
